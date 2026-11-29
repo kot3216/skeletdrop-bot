@@ -1,13 +1,13 @@
 "use strict";
 
-const TOKEN = process.env.BOT_TOKEN ||
-  ["91234","81275",":","AAHuYG3D","fat3h5B0","O89wg_rhi","Ytaq96Rnvg"].join("");
+const TOKEN = process.env.BOT_TOKEN;
 const ADMIN   = Number(process.env.ADMIN_ID || 6006668545);
 const WEB     = process.env.WEB_APP_URL || "https://kot3216.github.io/skeletdrop/";
 const CHANNEL = process.env.CHANNEL_ID || "@SkelwtDrop";
 const DAY = 864e5;
 
 const { Bot, InlineKeyboard } = require("grammy");
+if (!TOKEN) throw new Error("BOT_TOKEN is missing. Set it in Render Environment Variables.");
 const fs=require("fs"),path=require("path"),http=require("http"),crypto=require("crypto");
 const PACKS={dep50:{stars:25},dep100:{stars:50},dep250:{stars:125},dep500:{stars:250}};
 
