@@ -1,12 +1,15 @@
 const { Bot, InlineKeyboard } = require('grammy');
 const fs = require('node:fs');
+const path = require('node:path');
 
 const TOKEN = process.env.BOT_TOKEN;
 const ADMIN_ID = Number(process.env.ADMIN_ID || '6006668545');
 if (!TOKEN) throw new Error('Set BOT_TOKEN in the hosting environment.');
 
 const bot = new Bot(TOKEN);
-const DB_FILE = './orders.json';
+const DATA_DIR = process.env.DATA_DIR || (fs.existsSync('/data') ? '/data' : '.');
+fs.mkdirSync(DATA_DIR, { recursive: true });
+const DB_FILE = path.join(DATA_DIR, 'orders.json');
 
 function loadOrders() {
   try { return JSON.parse(fs.readFileSync(DB_FILE, 'utf8')); }
