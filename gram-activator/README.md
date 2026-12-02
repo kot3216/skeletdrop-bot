@@ -1,29 +1,39 @@
 # 💎 Gram Активатор
 
-Telegram bot that accepts a 75 Telegram Stars (XTR) payment, collects the buyer's @username, and notifies the administrator for manual fulfillment.
+Веб-страница магазина и Telegram-бот для приёма оплаты за карточку 0,1 Gram.
 
-## Environment variables
+## Что уже реализовано
 
-- `BOT_TOKEN` — bot token from @BotFather. Store as a private environment variable; never commit it.
-- `ADMIN_ID` — administrator Telegram numeric ID (default: `6006668545`).
+- Страница магазина: `index.html`.
+- Серверный endpoint `POST /api/create-invoice` создаёт Telegram invoice в валюте `XTR`.
+- Цена 75 Stars задаётся на сервере и не принимается от браузера.
+- Бот проверяет `pre_checkout_query` и подтверждает заказ только после `successful_payment`.
+- После оплаты бот отправляет администратору username покупателя и Telegram ID.
+- Команда `/activate TELEGRAM_ID` отправляет покупателю сообщение об активации после фактической ручной отправки Gram.
+- Заказы сохраняются в `orders.json`.
 
-## Run locally
+## Переменные окружения
 
-```bash
-npm install
-BOT_TOKEN=your_new_token ADMIN_ID=6006668545 npm start
-```
+- `BOT_TOKEN` — токен бота из @BotFather. Добавь как секрет в настройках хостинга, не записывай в код и GitHub.
+- `ADMIN_ID` — Telegram ID администратора (по умолчанию `6006668545`).
+- `PORT` — порт веб-сервера (хостинг обычно задаёт автоматически).
+- `DATA_DIR` — каталог для сохранения заказов. Для Render Disk укажи `/data`.
+- `WEB_APP_URL` — необязательная публичная ссылка на магазин; если указана, команда /start покажет кнопку открытия сайта.
 
-## Deploy on Render
+## Развёртывание на Render
 
-Create a **Background Worker** from this repository:
+Создай **Web Service**, а не Background Worker:
+
+- Repository: `kot3216/skeletdrop-bot`
 - Root Directory: `gram-activator`
 - Build Command: `npm install`
 - Start Command: `npm start`
-- Add environment variables `BOT_TOKEN` and `ADMIN_ID`.
+- Environment: `BOT_TOKEN`, `ADMIN_ID`, `DATA_DIR=/data`
 
-Attach a persistent disk mounted at `/opt/render/project/src` or change DB_FILE to a path on a persistent disk. Without persistent storage, order records can be lost on redeploy/restart.
+Добавь Persistent Disk с Mount Path `/data`, чтобы заказы не терялись после перезапуска. После первого развёртывания открой публичный URL сервиса — должна загрузиться страница магазина. Ссылка проверки сервера: `/health`.
 
-## Important
+Если задаёшь `WEB_APP_URL`, укажи полный публичный URL сайта, например `https://your-service.onrender.com`.
 
-The bot confirms payment only after Telegram sends a successful payment update. Gram delivery is manual and is not performed by this bot. Tell buyers clearly about fulfillment timing and refund/support terms before accepting payment. Never ask for Telegram passwords or login codes.
+## Важно
+
+Оплата подтверждается только обновлением `successful_payment` от Telegram. Не отмечай заказ оплаченным по возврату браузера или по нажатию кнопки. Отправка Gram остаётся ручной: бот уведомляет администратора, а команда `/activate TELEGRAM_ID` используется после фактической отправки. Никогда не запрашивай у покупателей пароли или коды входа Telegram.
