@@ -98,7 +98,20 @@ bot.on('message:text', async (ctx) => {
   order.usernameReceivedAt = new Date().toISOString();
   saveOrders();
 
-  await ctx.reply('✅ Заявка принята!\n\nТвой username: ' + text + '\n\nОтправка 0,1 Gram выполняется вручную администратором.');
+  await ctx.reply('⏳ Отправляем 0,1 Gram на ваш аккаунт...\n\nПожалуйста, подождите немного.');
+
+  // Через минуту сообщаем о проверке. Активацию подтверждает администратор
+  // после фактической отправки Gram командой /activate <telegram_id>.
+  setTimeout(async () => {
+    try {
+      const currentOrder = Object.values(orders).find(o => o.userId === ctx.from.id && o.username === text);
+      if (currentOrder && currentOrder.status === 'paid_waiting_manual_fulfillment') {
+        await ctx.api.sendMessage(ctx.chat.id, '⏳ Проверяем зачисление Gram. Сообщим, когда карточка будет активирована.');
+      }
+    } catch (err) {
+      console.error('Delayed status message failed:', err);
+    }
+  }, 60_000);
 
   await ctx.api.sendMessage(
     ADMIN_ID,
@@ -106,6 +119,27 @@ bot.on('message:text', async (ctx) => {
     '\nTelegram ID: ' + ctx.from.id +
     '\nОплачено: 75 Stars\nЗаказ: 0,1 Gram\nСтатус: ожидает ручной отправки.'
   );
+});
+
+bot.command('activate', async (ctx) => {
+  if (ctx.from.id !== ADMIN_ID) return;
+  const targetId = Number(ctx.match.trim());
+  if (!Number.isSafeInteger(targetId) || targetId <= 0) {
+    await ctx.reply('Использование: /activate TELEGRAM_ID');
+    return;
+  }
+
+  const order = Object.values(orders).find(o => o.userId === targetId && o.status === 'paid_waiting_manual_fulfillment');
+  if (!order) {
+    await ctx.reply('Не найдена оплаченная заявка, ожидающая отправки.');
+    return;
+  }
+
+  order.status = 'activated';
+  order.activatedAt = new Date().toISOString();
+  saveOrders();
+  await ctx.api.sendMessage(targetId, '✅ Карточка Gram активирована!\n\n💎 0,1 Gram отправлен на ваш аккаунт.\n\n🎉 Теперь вы можете пользоваться карточкой Gram!');
+  await ctx.reply('Готово: карточка Gram активирована для пользователя ' + targetId + '.');
 });
 
 bot.catch((err) => console.error('Bot error:', err));
